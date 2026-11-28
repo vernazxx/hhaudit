@@ -35,7 +35,7 @@ Before declaring any change done, run at minimum: `make fmt && make lint && make
 ## CI/CD map
 
 - `.github/workflows/code-checker.yaml` — on PR, push to `main`, and merge queue: govulncheck, golangci-lint (incl. gosec, via `.golangci.yml`; version read from the pre-commit hook by `scripts/golangci-lint-version.sh`, which checks the pinned SHA is that tag's commit), gofmt check, opengrep SAST (release binary verified by sha256 + cosign signature), zizmor workflow audit (`zizmorcore/zizmor-action`, zizmor version pinned in the job; findings as PR annotations, fails the job), `go mod tidy` drift check.
-- `.github/workflows/release.yaml` — on `v*` tag push: GoReleaser (pinned version, never `latest`) builds linux/darwin amd64 and publishes a GitHub release using `GITHUB_TOKEN` with `contents: write` scoped to that job (workflow default `contents: read`), no persisted checkout credentials and no Go build cache.
+- `.github/workflows/release.yaml` — on `v*` tag push, in the protected `release` environment (required reviewer, `v*` tags only): GoReleaser (pinned version, never `latest`) builds linux/darwin amd64 and publishes a GitHub release using `GITHUB_TOKEN` with `contents: write` scoped to that job (workflow default `contents: read`), no persisted checkout credentials and no Go build cache.
 - `.github/dependabot.yml` — weekly (Mon 09:00 Europe/Lisbon) grouped updates for GitHub Actions (`ci:` prefix) and Go modules (`fix:` prefix).
 - `.github/CODEOWNERS` — `@vernazxx` owns everything; all changes need their review.
 - Releases are cut by humans with **signed** tags via `make release VERSION=vN.N.N` (`scripts/release.sh`). Never create or push tags yourself, and never run `make release`.

@@ -17,6 +17,8 @@ jobs:
   goreleaser:
     name: GoReleaser
     runs-on: ubuntu-latest
+    # Waits for a maintainer's approval; the environment only accepts v* tags
+    environment: release
     permissions:
       contents: write # create the GitHub release and upload its assets
       id-token: write # OIDC token for keyless cosign signing (Sigstore Fulcio)
