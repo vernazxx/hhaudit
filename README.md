@@ -38,6 +38,12 @@ Exit codes, for use in CI:
 | `1` | The tool failed: missing `-u`, unexpected argument, invalid flag or URL, network error, invalid baseline |
 | `2` | The audit completed and at least one check didn't pass |
 
+Errors go to stderr as one [slog text][slog TextHandler] line each, with the part of the tool that failed in `sys` (`input`, `scan`, `output`, …). Values with spaces, quotes, control or format characters are quoted and escaped:
+
+```text
+time=2026-11-28T12:00:00.000Z level=ERROR msg="missing target: pass the URL to audit with -u" sys=input
+```
+
 ```console
 $ hhaudit -h
 Usage of hhaudit:
@@ -224,6 +230,7 @@ Both commands must succeed. The first proves the checksums file came from the re
 [GoReleaser]: https://goreleaser.com/
 [GoReleaser GitHub action]: https://github.com/goreleaser/goreleaser-action
 [cosign]: https://docs.sigstore.dev/cosign/signing/overview/
+[slog TextHandler]: https://pkg.go.dev/log/slog#TextHandler
 [OWASP Secure Headers Project]: https://owasp.org/www-project-secure-headers/
 [OWASP HTTP Security Response Headers Cheat Sheet]: https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
 [OWASP Secure Headers Project validator]: https://github.com/oshp/oshp-validator?tab=readme-ov-file
