@@ -104,6 +104,52 @@ func TestRunSanitizesFinalURL(t *testing.T) {
 	}
 }
 
+func TestRunLogsErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{"missing target", nil, []string{"level=ERROR", `msg="missing target: pass the URL to audit with -u"`, "sys=input"}},
+		{"stray argument", []string{"https://example.com"}, []string{"level=ERROR", "unexpected arguments", "sys=input"}},
+		{"scan failure", []string{"-u", closedServer(t)}, []string{"level=ERROR", "connection refused", "sys=scan"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var stderr bytes.Buffer
+			if got := run(tc.args, io.Discard, &stderr); got != exitError {
+				t.Errorf("exit code %d want %d", got, exitError)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(stderr.String(), w) {
+					t.Errorf("stderr does not contain %q:\n%s", w, stderr.String())
+				}
+			}
+		})
+	}
+}
+
+func TestRunLogEscapesServerInput(t *testing.T) {
+	// A refused redirect puts the server-controlled Location in the error
+	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", "ftp://example.com/?q=a\u202eb")
+		w.WriteHeader(http.StatusFound)
+	}))
+	t.Cleanup(redirect.Close)
+
+	var stderr bytes.Buffer
+	if got := run([]string{"-u", redirect.URL}, io.Discard, &stderr); got != exitError {
+		t.Errorf("exit code %d want %d", got, exitError)
+	}
+	if !strings.Contains(stderr.String(), "sys=scan") {
+		t.Errorf("scan error not logged:\n%s", stderr.String())
+	}
+	if strings.ContainsRune(stderr.String(), '\u202e') {
+		t.Errorf("bidi override reached stderr:\n%q", stderr.String())
+	}
+}
+
 type failWriter struct{}
 
 func (failWriter) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }

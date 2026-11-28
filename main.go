@@ -48,8 +48,12 @@ func main() {
 // run executes the CLI with args (without the program name) and returns the
 // process exit code.
 func run(args []string, stdout, stderr io.Writer) int {
+	// Log to the caller's stderr, not the process-wide default logger. The
+	// text handler quotes values with control or format characters, so an
+	// error that echoes a server-controlled URL can't alter the terminal
+	logger := slog.New(slog.NewTextHandler(stderr, nil))
 	fail := func(err error, sys string) int {
-		slog.Error(err.Error(), "sys", sys)
+		logger.Error(err.Error(), "sys", sys)
 		return exitError
 	}
 	printf := func(format string, a ...any) error {
